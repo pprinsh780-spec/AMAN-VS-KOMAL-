@@ -1,0 +1,277 @@
+
+package com.aman.jarvis
+
+import android.app.Activity
+import android.os.Bundle
+import android.graphics.Color
+import android.graphics.Typeface
+import android.view.Gravity
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+
+class MainActivity : Activity() {
+
+    private var amanEnergy = 100
+    private var komalEnergy = 100
+    private var gameOver = false
+
+    private lateinit var amanHealth: TextView
+    private lateinit var komalHealth: TextView
+    private lateinit var amanPlayer: TextView
+    private lateinit var komalPlayer: TextView
+    private lateinit var result: TextView
+
+    private var amanPosition = 0
+    private var komalPosition = 0
+
+    private val blue = Color.rgb(50, 175, 255)
+    private val pink = Color.rgb(255, 100, 165)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        showGame()
+    }
+
+    private fun makeText(
+        value: String,
+        size: Float,
+        color: Int
+    ): TextView {
+        return TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(color)
+            gravity = Gravity.CENTER
+            setPadding(5, 5, 5, 5)
+        }
+    }
+
+    private fun makeButton(
+        value: String,
+        color: Int,
+        action: () -> Unit
+    ): Button {
+        return Button(this).apply {
+            text = value
+            setTextColor(Color.WHITE)
+            setBackgroundTintList(
+                android.content.res.ColorStateList.valueOf(color)
+            )
+            setOnClickListener {
+                if (!gameOver) action()
+            }
+        }
+    }
+
+    private fun showGame() {
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(12, 8, 12, 8)
+            setBackgroundColor(Color.rgb(7, 15, 35))
+        }
+
+        root.addView(
+            makeText("⚡ AMAN VS KOMAL ⚡", 25f, Color.WHITE)
+        )
+
+        // AMAN PLAYER
+
+        val amanPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(5, 5, 5, 5)
+            setBackgroundColor(Color.rgb(17, 38, 68))
+        }
+
+        amanPanel.addView(
+            makeText("AMAN", 27f, blue)
+        )
+
+        amanHealth = makeText("", 17f, Color.WHITE)
+        amanPanel.addView(amanHealth)
+
+        amanPlayer = makeText("🤖", 55f, blue)
+        amanPanel.addView(amanPlayer)
+
+        amanPanel.addView(
+            makeText("PLAYER 1 CONTROLS", 12f, Color.WHITE)
+        )
+
+        val amanButtons = LinearLayout(this)
+
+        amanButtons.addView(
+            makeButton("◀ LEFT", Color.BLUE) {
+                amanPosition = (amanPosition - 1).coerceAtLeast(-2)
+                updatePositions()
+            },
+            LinearLayout.LayoutParams(0, -2, 1f)
+        )
+
+        amanButtons.addView(
+            makeButton("FIRE ⚡", Color.rgb(0, 130, 220)) {
+                attackAman()
+            },
+            LinearLayout.LayoutParams(0, -2, 1f)
+        )
+
+        amanButtons.addView(
+            makeButton("RIGHT ▶", Color.BLUE) {
+                amanPosition = (amanPosition + 1).coerceAtMost(2)
+                updatePositions()
+            },
+            LinearLayout.LayoutParams(0, -2, 1f)
+        )
+
+        amanPanel.addView(amanButtons)
+
+        root.addView(
+            amanPanel,
+            LinearLayout.LayoutParams(-1, 0, 1f)
+        )
+
+        root.addView(
+            makeText("⚔️ BATTLE ARENA ⚔️", 18f, Color.WHITE)
+        )
+
+        // KOMAL PLAYER
+
+        val komalPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(5, 5, 5, 5)
+            setBackgroundColor(Color.rgb(58, 24, 53))
+        }
+
+        komalPanel.addView(
+            makeText("KOMAL", 27f, pink)
+        )
+
+        komalHealth = makeText("", 17f, Color.WHITE)
+        komalPanel.addView(komalHealth)
+
+        komalPlayer = makeText("🦸", 55f, pink)
+        komalPanel.addView(komalPlayer)
+
+        komalPanel.addView(
+            makeText("PLAYER 2 CONTROLS", 12f, Color.WHITE)
+        )
+
+        val komalButtons = LinearLayout(this)
+
+        komalButtons.addView(
+            makeButton("◀ LEFT", Color.rgb(145, 55, 105)) {
+                komalPosition = (komalPosition - 1).coerceAtLeast(-2)
+                updatePositions()
+            },
+            LinearLayout.LayoutParams(0, -2, 1f)
+        )
+
+        komalButtons.addView(
+            makeButton("FIRE ⚡", Color.rgb(205, 65, 130)) {
+                attackKomal()
+            },
+            LinearLayout.LayoutParams(0, -2, 1f)
+        )
+
+        komalButtons.addView(
+            makeButton("RIGHT ▶", Color.rgb(145, 55, 105)) {
+                komalPosition = (komalPosition + 1).coerceAtMost(2)
+                updatePositions()
+            },
+            LinearLayout.LayoutParams(0, -2, 1f)
+        )
+
+        komalPanel.addView(komalButtons)
+
+        root.addView(
+            komalPanel,
+            LinearLayout.LayoutParams(-1, 0, 1f)
+        )
+
+        result = makeText(
+            "BATTLE START!",
+            19f,
+            Color.WHITE
+        )
+
+        root.addView(result)
+
+        root.addView(
+            makeButton("RESTART GAME", Color.DKGRAY) {
+                resetGame()
+            }
+        )
+
+        setContentView(root)
+        updateDisplay()
+    }
+
+    private fun updatePositions() {
+        amanPlayer.text = "🤖" +
+            if (amanPosition < 0) " ◀"
+            else if (amanPosition > 0) " ▶"
+            else ""
+
+        komalPlayer.text = "🦸" +
+            if (komalPosition < 0) " ◀"
+            else if (komalPosition > 0) " ▶"
+            else ""
+    }
+
+    private fun attackAman() {
+        val damage = 10
+        komalEnergy = (komalEnergy - damage).coerceAtLeast(0)
+
+        result.text = "AMAN ATTACKED! ⚡"
+
+        checkWinner()
+        updateDisplay()
+    }
+
+    private fun attackKomal() {
+        val damage = 10
+        amanEnergy = (amanEnergy - damage).coerceAtLeast(0)
+
+        result.text = "KOMAL ATTACKED! ⚡"
+
+        checkWinner()
+        updateDisplay()
+    }
+
+    private fun checkWinner() {
+
+        if (amanEnergy <= 0 || komalEnergy <= 0) {
+
+            gameOver = true
+
+            result.text = if (amanEnergy <= 0) {
+                "🏆 KOMAL WINNER! 🏆"
+            } else {
+                "🏆 AMAN WINNER! 🏆"
+            }
+        }
+    }
+
+    private fun updateDisplay() {
+        amanHealth.text = "ENERGY: $amanEnergy / 100"
+        komalHealth.text = "ENERGY: $komalEnergy / 100"
+    }
+
+    private fun resetGame() {
+        amanEnergy = 100
+        komalEnergy = 100
+
+        amanPosition = 0
+        komalPosition = 0
+
+        gameOver = false
+
+        result.text = "BATTLE START!"
+
+        updatePositions()
+        updateDisplay()
+    }
+}
